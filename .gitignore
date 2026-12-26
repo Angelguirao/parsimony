@@ -1,0 +1,24 @@
+# Ignore local tooling
+.DS_Store
+*.env
+.env*
+secrets/
+__pycache__/
+*.pyc
+
+# Local agent tooling and settings
+.claude/
+.codex/
+.cursor/
+.agents/
+.pi/
+.t3/
+skills-lock.json
+
+# Run data stays outside the repository (Harbor writes jobs/ by default)
+jobs/
+runs/
+*.bundle
+
+# Internal agent instructions (kept locally)
+AGENTS.md
