@@ -2,7 +2,7 @@
 
 ## Which AI-engineering parts let an open-weight model reach frontier coding scores at a fraction of the cost?
 
-*Open research project · preregistered plan, version of 2026-12-26*
+*Open research project · preregistered plan, version of 2026-12-26, amended 2026-12-28 (Section 10)*
 
 **Keywords:** coding agents, cost-efficiency, agent harness, model routing, verification, Terminal-Bench, open-weight models
 
@@ -123,11 +123,11 @@ $$
 \mathrm{MDE}\approx\sqrt{\frac{7.84\,d}{n}},
 $$
 
-with $n$ tasks and $d$ the share of tasks on which the two configurations differ. For $d$ between 15% and 25% (assumed, not measured), 66 tasks resolve about 13 to 17 points, 250 tasks about 8, and 5 points needs 500 to 800. Terminal-Bench alone therefore cannot show that a part helps beyond its 66 tasks, so a second code-graded suite of a few hundred containerised tasks carries the comparisons between parts, reported separately and never pooled. Time-windowed suites with tasks newer than the models limit contamination; SWE-rebench and SWE-bench-Live are candidates and SWE-bench Pro is one to check. SWE-bench Verified is excluded [22, 23]. The choice is made in phase 0 after checking size, languages, cost per trial and licence, and is frozen with version, task ids and date.
+with $n$ tasks and $d$ the share of tasks on which the two configurations differ. For $d$ between 15% and 25% (the assumption made on 2026-12-26), 66 tasks resolve about 13 to 17 points, 250 tasks about 8, and 5 points needs 500 to 800. The phase 0 baseline measured $d$ at 33% (mean pairwise disagreement between attempts of one configuration, a lower-bound proxy), which gives about 36 points at 20 tasks, 20 at 66 tasks, 10 at 250 tasks, and about 1,000 tasks for 5 points (Section 10, `results/phase0.md`). Terminal-Bench alone therefore cannot show that a part helps beyond its 66 tasks, so a second code-graded suite of a few hundred containerised tasks carries the comparisons between parts, reported separately and never pooled. Time-windowed suites with tasks newer than the models limit contamination; SWE-rebench and SWE-bench-Live are candidates and SWE-bench Pro is one to check. SWE-bench Verified is excluded [22, 23]. The choice is made in phase 0 after checking size, languages, cost per trial and licence, and is frozen with version, task ids and date.
 
 **Cost.** CPS as defined in Section 3. A routing saving counts failed cheap attempts and extra calls. The share of runs ended by a cap is reported.
 
-**Integrity.** The agent runs outside the task container, so keys never enter it and it cannot reach the scorer or the answer. Trajectories are checked for answer look-ups and test tampering with `harbor analyze`. Failures are attributed to the model, the agent, the task or the grader from notes written at each first wrong step, grouped and counted until new runs add no new types. Caps are enforced outside the model. Runs check free disk before starting, because a full disk crashed an early local run and its errors looked like agent failures.
+**Integrity.** The agent runs inside the task container, where it can run any command the task allows, so the API key must never be placed there: model calls go through a host-side proxy that adds the key, and the container holds a dummy. (The phase 0 baseline did not do this; see Section 10.) Some tasks upload their tests only after the agent has finished, which limits what tampering is possible. Trajectories are checked for answer look-ups and test tampering by a pattern scan of every command plus hand review, as under Grader integrity. Failures are attributed to the model, the agent, the task or the grader from notes written at each first wrong step, grouped and counted until new runs add no new types. Caps are enforced outside the model. Runs should check free disk before starting and while running, because a full disk crashed an early local run and stopped the phase 0 baseline, and its errors looked like agent failures; the phase 0 harness had no such check.
 
 **Pinning.** For every run we record the model and checkpoint, provider, quantisation, context limit, agent version, prompts, caps (steps, tokens, dollars, time), temperature, reasoning effort, compaction threshold, network policy, benchmark and task versions, and prices. A model update after the baseline is frozen starts a new baseline.
 
@@ -169,7 +169,7 @@ Verification and retries come first because they need no second model and their 
 
 **The release is the agent itself.** The parts that pass go into the fork, which is published with default configurations for open-weight models, its measured cost-score point, and caps that keep a run's cost bounded. It runs on real repositories as well as on the benchmark, and its effect is checked on a second suite so that it is not tuned to Terminal-Bench alone. Parts that pay are offered upstream to mini-swe-agent. If no part pays, the release is the reference frontier, the protocol and the negative results.
 
-**Budget** follows the design: variants are screened on small subsets and only finalists get a full run. A full Flash run on the board's protocol costs about $70 in tokens ($0.21 per trial, matching our own measurement of $0.20 in another agent) plus roughly $105 to $165 of Modal compute at list prices. The reference-solution check on Modal cost $33.43 for 328 trials: about $20 for the H100 used by the three GPU tasks (15 trials, including two that hung) and about $13 for CPU and memory across all tasks, roughly $0.04 per reference trial. A trial of mini-swe-agent with Flash 1214 costs on the order of $0.1 to $0.2 in tokens and takes from tens of minutes to hours, so screening runs carry a per-trial cost cap. A screen of 20 tasks with three attempts is 60 trials, about $13 in tokens plus compute, to be measured in phase 0. A Kimi K3.1 Pro trial costs about $3.29. Serving and training phases are not yet estimated and are decided on earlier results.
+**Budget** follows the design: variants are screened on small subsets and only finalists get a full run. A full Flash run on the board's protocol costs about $70 in tokens ($0.21 per trial, matching our own measurement of $0.214 over the 60 phase 0 baseline trials) plus roughly $105 to $165 of Modal compute at list prices. The reference-solution check on Modal cost $33.43 for 328 trials: about $20 for the H100 used by the three GPU tasks (15 trials, including two that hung) and about $13 for CPU and memory across all tasks, roughly $0.04 per reference trial. A trial of mini-swe-agent with Flash 1214 costs on the order of $0.1 to $0.2 in tokens and takes from tens of minutes to hours, so screening runs carry a per-trial cost cap. A screen of 20 tasks with three attempts is 60 trials; the phase 0 baseline cost $12.87 in tokens, with a median of 32 minutes per trial and a few trials running for hours. A Kimi K3.1 Pro trial costs about $3.29. Serving and training phases are not yet estimated and are decided on earlier results.
 
 ## 8 Threats to validity and limitations
 
@@ -193,6 +193,16 @@ This document is the starting point, not the whole project. The repository grows
 **Rules once published.** The history is append-only. Facts that change, such as scores and prices, are dated and refreshed at the start of each phase and when a new benchmark version, a better open-weight model, a new reference agent or a benchmark flaw appears. A refresh never rewrites results. A new model, version or agent starts a new baseline, and the question changes only by explicit decision with the reason in the commit.
 
 **Licence.** Code is released under the MIT licence (see `LICENSE`). Text, figures and data are released under CC BY 4.0, <https://creativecommons.org/licenses/by/4.0/>.
+
+## 10 Amendments
+
+The plan is versioned. Changes after publication are listed here with their date and reason; the history is append-only. The success and failure criteria in Table 2 are unchanged, and no reported run had started when these amendments were made.
+
+**Amendment 1, 2026-12-28, after the phase 0 baseline** (results in `results/phase0.md`).
+
+1. **Power was lower than assumed.** The disagreement between attempts of the same configuration was measured at $d$ = 33%, not the assumed 15% to 25%. Consequences: a 20-task screen resolves only score differences of about 36 points, and 66 tasks about 20. Screens on the 20-task subset therefore use **cost per task as the primary outcome** (a paired comparison on the same tasks detects about a 17% saving with three attempts, under stated assumptions), and report score only for very large effects. A claim that a part changes score needs the full 66 tasks or the second suite, as already stated in Section 6; the amendment adds that the 66-task run alone resolves about 20 points.
+2. **The Integrity paragraph in Section 6 was wrong for the baseline.** The agent runs inside the container and the key was in its environment; agents printed it. No command in any trial used it, so scores and costs are unaffected. Later runs isolate the key with a host-side proxy. The same paragraph now states that the phase 0 harness did not check free disk.
+3. **Phase 0 findings recorded, not acted on.** The baseline scored 55.0% (33 of 60) at $0.390 per solved task, between the board's Claude Code point and the Vals.ai figure, with an interval that covers both. The grader integrity check found no confirmed tampering in the 33 passes. The laptop's six-hour sleep distorted one trial; the pre-written rule was kept and both scores are reported.
 
 ## References
 
